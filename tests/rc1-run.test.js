@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ejecutarRc1, ejecutarRc1Automatico } from '../src/rc1-run.js';
 import { calcularDistanciaM } from '../src/core.js';
+import { obtenerPronosticoViento } from '../src/rc1-providers.js';
 
 const inicio = { lat: 0, lon: 0 };
 const fin = { lat: 0, lon: 0.0003 };
@@ -62,7 +63,7 @@ test('cultivo permanente y FO sin MFE usan V0 prudente; TA usa hipótesis visibl
     assert.equal(row.v0, expectedV0 ?? 8, uso);
     assert.ok(result.scenarios[0].eta_min > 0, uso);
     assert.equal(row.nodata_flags.fuel, expectedV0 === null, uso);
-    assert.equal(result.scenarios[0].status, expectedV0 === null ? 'provisional' : 'ok');
+    assert.equal(result.scenarios[0].status, 'provisional');
     if (expectedV0) assert.equal(row.fallback, 'untyped_v0_8');
   }
 });
@@ -175,4 +176,97 @@ test('si SIGPAC falla se informa del dato ausente y se calcula ETA prudente', as
   assert.equal(result.scenarios[0].rows[0].nodata_flags.fuel, true);
   assert.equal(result.source_versions.incomplete_parts, 1);
   assert.match(result.source_versions.fuel_source, /parcial/);
+});
+
+
+test('los fragmentos locales con el mismo identificador conservan la cobertura de todo el corredor', async () => {
+  const far = { lat: 0, lon: 0.075 };
+  const fetcher = async url => {
+    const q = new URL(url).searchParams;
+    const a = Number(q.get('lon0')), b = Number(q.get('lon1'));
+    return Response.json({
+      asset_id: 'recortado', bbox: [a - 0.001, -0.01, b + 0.001, 0.01], manifest: {},
+      sigpac: [{ id: 1, properties: { uso: 'FO', feature_id: 1 }, geometry: {
+        type: 'Polygon', coordinates: [[[a,-0.01],[b,-0.01],[b,0.01],[a,0.01],[a,-0.01]]]
+      } }],
+      mfe: [{ id: 2, properties: { feature_id: 2, Especie1: 'Quercus ilex',
+        FormArbol: 'Encinares', FCCARB: 30 }, geometry: {
+        type: 'Polygon', coordinates: [[[a,-0.01],[b,-0.01],[b,0.01],[a,0.01],[a,-0.01]]]
+      } }]
+    });
+  };
+  const result = await ejecutarRc1Automatico(inicio, far, { now, fetcher,
+    apiBase: 'https://local.test', pendienteManual: 0,
+    vientoManual: { haciaGrados: 90, velocidadKmh: 0 } });
+  assert.ok(result.scenarios[0].rows.every(row => row.v0 === 4 && !row.nodata_flags.fuel));
+  assert.ok(Math.abs(result.scenarios[0].eta_min - result.distance_m / 4) < 1e-8);
+  assert.equal(result.source_versions.sigpac_count, 1);
+  assert.equal(result.source_versions.mfe_count, 1);
+});
+
+test('un lote de usos fallido conserva los usos resueltos de los demás lotes', async () => {
+  const remote = structuredClone(asset);
+  remote.lookup_required = true;
+  remote.sigpac = Array.from({ length: 21 }, (_, i) => ({
+    ...structuredClone(asset.sigpac[0]), id: i,
+    properties: { feature_id: i, ref: [6,128,0,0,18,i,1], uso: null }
+  }));
+  const fetcher = async (url, options) => {
+    if (String(url).includes('/asset?')) return Response.json(remote);
+    const { parcels } = JSON.parse(options.body);
+    if (parcels[0].key[5] === 20) return Response.json({}, { status: 502 });
+    return Response.json({ parcels: parcels.map(p => ({
+      key: p.key, uses: [{ recinto: 1, uso: 'PS' }]
+    })) });
+  };
+  const result = await ejecutarRc1Automatico(inicio, fin, { now, fetcher,
+    apiBase: 'https://local.test', pendienteManual: 0,
+    vientoManual: { haciaGrados: 90, velocidadKmh: 0 } });
+  assert.match(result.source_versions.usos_error, /1 consultas/);
+  assert.ok(result.scenarios[0].rows.every(row => row.sigpac_feature_ids.length === 20));
+});
+
+test('más de 50 recintos en una parcela se consultan en lotes válidos', async () => {
+  const remote = structuredClone(asset);
+  remote.lookup_required = true;
+  remote.sigpac = Array.from({ length: 51 }, (_, i) => ({
+    ...structuredClone(asset.sigpac[0]), id: i,
+    properties: { feature_id: i, ref: [6,128,0,0,18,1,i], uso: null }
+  }));
+  const fetcher = async (url, options) => {
+    if (String(url).includes('/asset?')) return Response.json(remote);
+    const { parcels } = JSON.parse(options.body);
+    assert.deepEqual(parcels.map(p => p.recintos.length), [50,1]);
+    return Response.json({ parcels: parcels.map(p => ({
+      key: p.key, uses: p.recintos.map(recinto => ({ recinto, uso: 'PS' }))
+    })) });
+  };
+  const result = await ejecutarRc1Automatico(inicio, fin, { now, fetcher,
+    apiBase: 'https://local.test', pendienteManual: 0,
+    vientoManual: { haciaGrados: 90, velocidadKmh: 0 } });
+  assert.equal(result.source_versions.sigpac_parcel_count, 1);
+  assert.ok(result.scenarios[0].rows.every(row => row.sigpac_feature_ids.length === 51));
+});
+
+test('una operación ya cancelada no consulta ni calcula con supuestos', async () => {
+  const ctrl = new AbortController();
+  ctrl.abort();
+  await assert.rejects(ejecutarRc1Automatico(inicio, fin, {
+    signal: ctrl.signal,
+    fetcher: () => assert.fail('Se inició una consulta cancelada')
+  }), { name: 'AbortError' });
+});
+
+test('corredores largos conservan viento válido dentro del máximo de siete puntos', async () => {
+  const winds = await obtenerPronosticoViento(inicio, { lat:0, lon:1 }, 110000, {
+    now, fetcher: async url => {
+      const count = new URL(url).searchParams.get('latitude').split(',').length;
+      assert.equal(count, 7);
+      return Response.json(Array.from({ length: count }, () => ({
+        hourly: { time: hours, wind_speed_10m: [10,10,10,10],
+          wind_direction_10m: [270,270,270,270] }
+      })));
+    }
+  });
+  assert.ok(winds.every(w => w.status === 'ok' && w.fv === 1.5));
 });

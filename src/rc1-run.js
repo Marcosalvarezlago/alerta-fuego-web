@@ -1,9 +1,9 @@
-import { unidadesCorredor } from './rc1-overlay.js';
+import { unidadesCorredor } from './rc1-overlay.js?v=fua-2';
 import { segmentarCorredor } from './rc1-geometry.js';
 import { resolverCombustible } from './rc1-fuel.js?v=cruce-2';
-import { calcularRc1 } from './rc1-engine.js?v=cruce-2';
-import { obtenerPerfil, obtenerPronosticoViento } from './rc1-providers.js?v=cruce-2';
-import { agregarVientoHorario, horaBaseUtc } from './rc1-engine.js?v=cruce-2';
+import { calcularRc1 } from './rc1-engine.js?v=fua-2';
+import { obtenerPerfil, obtenerPronosticoViento } from './rc1-providers.js?v=fua-2';
+import { agregarVientoHorario, horaBaseUtc } from './rc1-engine.js?v=fua-2';
 const COMBUSTIBLE_CULTIVO = new Set(['CF', 'CI', 'CS', 'CV', 'FF', 'FL', 'FS', 'FV', 'FY', 'OC', 'OF', 'OV', 'VF', 'VI', 'VO']);
 const DOMINIO_COMBUSTIBLE = new Set(['FO', 'MT', 'PR', 'PA', 'PS', ...COMBUSTIBLE_CULTIVO]);
 
@@ -37,6 +37,24 @@ function assetSinDato(part, reason) {
     manifest: { fuel_source: 'SIGPAC no disponible; cálculo prudente',
       sigpac_count: 0, mfe_count: 0, ruleset: 'vpif-rc1-provisional-1',
       source_error: reason }, incomplete: true };
+}
+
+function agregarGeometria(destino, feature) {
+  const key = String(feature.id);
+  const anterior = destino.get(key);
+  if (!anterior) {
+    destino.set(key, feature);
+    return;
+  }
+  if (JSON.stringify(anterior.geometry) === JSON.stringify(feature.geometry)) return;
+  // Los servidores locales recortan cada lote. Conservar todos los fragmentos
+  // evita perder la mitad inicial de un recinto que cruza el límite de lote.
+  const partes = geometry => geometry.type === 'GeometryCollection' ?
+    geometry.geometries : [geometry];
+  destino.set(key, { ...anterior, geometry: {
+    type: 'GeometryCollection',
+    geometries: [...partes(anterior.geometry), ...partes(feature.geometry)]
+  } });
 }
 
 async function obtenerAssetPorPartes(inicio, fin, apiBase, fetcher, signal) {
@@ -79,8 +97,8 @@ async function obtenerAssetPorPartes(inicio, fin, apiBase, fetcher, signal) {
     bbox[1] = Math.min(bbox[1], asset.bbox[1]);
     bbox[2] = Math.max(bbox[2], asset.bbox[2]);
     bbox[3] = Math.max(bbox[3], asset.bbox[3]);
-    for (const feature of asset.sigpac) sigpac.set(String(feature.id), feature);
-    for (const feature of asset.mfe) mfe.set(String(feature.id), feature);
+    for (const feature of asset.sigpac) agregarGeometria(sigpac, feature);
+    for (const feature of asset.mfe) agregarGeometria(mfe, feature);
   }
   const incomplete = assets.filter(asset => asset.incomplete).length;
   return { asset_id: assets.length === 1 ? assets[0].asset_id : 'rc1-corridor-' + Date.now(),
@@ -88,6 +106,8 @@ async function obtenerAssetPorPartes(inicio, fin, apiBase, fetcher, signal) {
     lookup_required: assets.some(asset => asset.lookup_required),
     manifest: { ...assets[0].manifest, sigpac_count: sigpac.size, mfe_count: mfe.size,
       asset_parts: assets.length, incomplete_parts: incomplete,
+      source_error: assets.filter(asset => asset.incomplete)
+        .map(asset => asset.manifest.source_error).join(' · ') || null,
       fuel_source: incomplete ? 'SIGPAC parcial; tramos sin dato calculados prudentemente' :
         assets[0].manifest.fuel_source } };
 }
@@ -102,7 +122,14 @@ async function completarUsosPublicos(asset, apiBase, fetcher, signal) {
     if (!groups.has(key)) groups.set(key, { key: ref.slice(0, 6), recintos: new Set() });
     groups.get(key).recintos.add(ref[6]);
   }
-  const parcels = [...groups.values()].map(p => ({ key: p.key, recintos: [...p.recintos] }));
+  const parcels = [...groups.values()].flatMap(p => {
+    const recintos = [...p.recintos];
+    const lotes = [];
+    for (let i = 0; i < recintos.length; i += 50) {
+      lotes.push({ key: p.key, recintos: recintos.slice(i, i + 50) });
+    }
+    return lotes;
+  });
   const batches = [];
   for (let i = 0; i < parcels.length; i += 20) batches.push(parcels.slice(i, i + 20));
   const ctrl = new AbortController();
@@ -112,14 +139,20 @@ async function completarUsosPublicos(asset, apiBase, fetcher, signal) {
   let results;
   try {
     results = await mapLimit(batches, 4, async batch => {
-      const response = await fetcher(`${apiBase}/api/rc1/usos`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ parcels: batch }), signal: ctrl.signal
-      });
-      if (!response.ok) throw new Error(`SIGPAC no pudo completar los usos (HTTP ${response.status})`);
-      const data = await response.json();
-      if (!Array.isArray(data.parcels)) throw new Error('SIGPAC devolvió usos incompletos');
-      return data.parcels;
+      try {
+        if (ctrl.signal.aborted) throw new DOMException('Solicitud cancelada', 'AbortError');
+        const response = await fetcher(`${apiBase}/api/rc1/usos`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ parcels: batch }), signal: ctrl.signal
+        });
+        if (!response.ok) throw new Error(`SIGPAC no pudo completar los usos (HTTP ${response.status})`);
+        const data = await response.json();
+        if (!Array.isArray(data.parcels)) throw new Error('SIGPAC devolvió usos incompletos');
+        return data.parcels;
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        return batch.map(parcel => ({ key: parcel.key, uses: [], error: error.message }));
+      }
     });
   } catch (error) {
     if (ctrl.signal.aborted && !signal?.aborted) {
@@ -131,6 +164,9 @@ async function completarUsosPublicos(asset, apiBase, fetcher, signal) {
     signal?.removeEventListener('abort', abort);
   }
   const uses = new Map();
+  const failed = results.flat().filter(parcel => parcel.error);
+  if (failed.length) asset.manifest.usos_error =
+    failed.length + ' consultas de parcelas sin respuesta; se conservan los usos obtenidos.';
   for (const parcel of results.flat()) {
     for (const entry of parcel.uses ?? []) {
       uses.set(JSON.stringify([...parcel.key, entry.recinto]), entry.uso);
@@ -141,7 +177,7 @@ async function completarUsosPublicos(asset, apiBase, fetcher, signal) {
     feature.properties.uso = typeof code === 'string' && /^[A-Z]{2}$/.test(code) ? code : null;
     feature.properties.lookup_status = feature.properties.uso ? 'matched' : 'unmatched';
   }
-  asset.manifest.sigpac_parcel_count = parcels.length;
+  asset.manifest.sigpac_parcel_count = groups.size;
   return asset;
 }
 
@@ -228,6 +264,7 @@ export async function ejecutarRc1Automatico(inicio, fin, {
   apiBase = '', signal, fetcher = fetch, now = new Date(),
   pendienteManual = null, vientoManual = null, combustibleManual = null
 } = {}) {
+  signal?.throwIfAborted();
   let asset;
   if (combustibleManual !== null) {
     if (!['pastos', 'quercus', 'matorral', 'pinar'].includes(combustibleManual)) {

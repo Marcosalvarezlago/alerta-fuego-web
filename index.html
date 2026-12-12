@@ -21,24 +21,30 @@
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
     color:var(--tinta);background:var(--fondo);
   }
-  #app{display:flex;flex-direction:column;height:100%}
+  #app{min-height:100dvh}
 
   header{
-    background:#111827;color:#fff;padding:10px 14px;
-    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+    background:#111827;color:#fff;padding:14px clamp(14px,3vw,32px);
+    display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;
   }
-  header h1{font-size:1.05rem;margin:0;font-weight:800}
+  header h1{font-size:1.25rem;margin:0;font-weight:800}
   header .tag{
     font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;
     background:#7f1d1d;padding:3px 9px;border-radius:999px;font-weight:700;
   }
-  header .aviso{font-size:.78rem;opacity:.9;margin-left:auto}
+  header .aviso{font-size:.8rem;color:#e2e8f0;flex-basis:100%}
   header .aviso strong{color:#fed7aa}
+  .simulacion{margin:12px auto;padding:12px 16px;max-width:1180px;background:#fff7ed;border:1px solid #fdba74;border-radius:14px;color:#7c2d12}
+  .simulacion p{margin:5px 0 8px;line-height:1.4}
+  .simulacion .btn{color:#7c2d12;border-color:#fdba74;font-weight:700}
 
   #controles{
     background:#fff;border-bottom:1px solid var(--borde);
     padding:8px 10px;display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;
   }
+  .punto-control{position:relative;flex:1 1 160px;min-width:0}
+  .punto-control .chip{width:100%;padding-right:44px;min-height:64px}
+  .punto-control>.editar{position:absolute;right:8px;top:8px}
   .chip{
     flex:1 1 160px;min-width:160px;border:2px solid var(--borde);border-radius:12px;
     padding:7px 11px;cursor:pointer;background:#fff;text-align:left;font:inherit;
@@ -69,7 +75,25 @@
   #btn-borrar:hover,#btn-geo:hover{background:var(--fondo)}
   #hint{font-size:.8rem;color:var(--gris);width:100%;margin-top:2px}
 
-  #map{flex:1;min-height:260px}
+  #espacio-trabajo{max-width:1440px;margin:auto;padding:14px;display:grid;align-items:start;gap:14px;grid-template-columns:minmax(0,1.45fr) minmax(330px,1fr)}
+  #vista-mapa{min-width:0;position:sticky;top:14px;border:1px solid var(--borde);border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 6px 24px #0f172a0b}
+  #map{height:clamp(340px,calc(100dvh - 230px),760px);background:#e2e8f0}
+  .barra-mapa{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 8px}
+  .barra-mapa .btn{min-height:36px;padding:6px 10px}
+  #btn-ver-resultado{margin-left:auto}
+  @media (max-width:760px){
+    #app{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100dvh;min-height:0}
+    #contenido-app{min-height:0;overflow-y:auto;scroll-padding-bottom:8px}
+    #acciones-movil{
+      background:#fff;border-top:1px solid var(--borde);
+      padding:6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+    #acciones-movil .btn{width:100%;min-height:44px}
+    #espacio-trabajo{grid-template-columns:minmax(0,1fr);padding:10px;gap:10px}
+    #vista-mapa{position:static}
+    #map{height:clamp(265px,44dvh,460px)}
+    .simulacion{margin:10px}
+  }
 
   .marcador{
     display:flex;align-items:center;justify-content:center;
@@ -77,22 +101,25 @@
     border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);
   }
   .marcador.fuego{background:var(--rojo)}
+  .marcador.marcador-demo{background:#9a3412;color:#fff;font-size:10px;font-weight:900}
   .marcador.zona{background:var(--azul)}
 
   /* ------- Panel inferior: datos, cálculo y resultado ------- */
-  #panel{background:#fff;border-top:1px solid var(--borde);box-shadow:0 -6px 18px rgba(15,23,42,.06)}
+  #panel{background:#fff;border:1px solid var(--borde);border-radius:16px;box-shadow:0 6px 24px #0f172a0b}
   #barra{display:flex;gap:8px;align-items:center;padding:8px 10px;flex-wrap:wrap}
   #hint-calc{font-size:.82rem;color:var(--gris);flex:1 1 220px;min-width:180px;display:flex;align-items:center;gap:9px;line-height:1.4}
   #hint-calc.calculando{color:#9f1239;font-weight:700}
+  #hint-calc:not(.calculando):has(#hint-calc-texto:empty){display:none}
   .indicador-calculo{width:18px;height:18px;flex:0 0 18px;border:3px solid #fecdd3;border-top-color:var(--rojo);border-radius:50%;animation:girar-calculo .75s linear infinite}
   @keyframes girar-calculo{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion:reduce){.indicador-calculo{animation:none;border-color:var(--rojo);border-right-color:transparent}}
   #resumen{
-    display:none;align-items:center;gap:8px;flex:1 1 260px;min-width:220px;
+    display:flex;align-items:center;gap:8px;flex:1 0 100%;min-width:0;
     border-radius:12px;padding:8px 12px;cursor:pointer;border:1px solid var(--borde);
     font-size:.9rem;font-weight:700;background:var(--fondo);text-align:left;font-family:inherit;
   }
   #resumen .dot{width:12px;height:12px;border-radius:999px;flex:0 0 auto}
+  #resumen-accion{margin-left:auto;padding-left:4px;text-decoration:underline;text-underline-offset:2px}
   #resumen.riesgo{background:var(--rojo-suave);border-color:#fecaca;color:#7f1d1d}
   #resumen.riesgo .dot{background:var(--rojo)}
   #resumen.alerta{background:var(--ambar-suave);border-color:#fde68a;color:#78350f}
@@ -105,8 +132,13 @@
   .btn.primario:hover{background:#b91c1c}
   .btn.primario:disabled{background:#e2e8f0;border-color:#e2e8f0;color:#94a3b8;cursor:not-allowed}
 
-  #inputs{display:none;border-top:1px dashed var(--borde);padding:10px 12px}
-  #inputs.abierto{display:block}
+  #inputs{border-top:1px solid var(--borde);padding:10px 12px}
+  #inputs>summary{cursor:pointer;font-size:.88rem;font-weight:800}
+  #inputs[open] .contenedor-secciones{margin-top:12px}
+  .estado.preparacion{border-color:#bfdbfe;background:#f0f7ff}
+  .preparacion h2{margin:0;font-size:1rem}
+  .preparacion details>summary{margin-top:8px;color:#1e40af}
+  details.bloque.avanzado{background:var(--fondo)}
   .contenedor-secciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px}
   .seccion-datos .grid-datos{grid-template-columns:1fr}
   .seccion-datos{margin-bottom:12px}
@@ -145,8 +177,11 @@
   }
   .toast.on{opacity:.96}
 
-  #resultado{display:none;border-top:1px solid var(--borde);padding:12px;max-height:48vh;overflow-y:auto}
+  #resultado{display:none;border-top:1px solid var(--borde);padding:12px}
   #resultado.abierto{display:block}
+  .resultado-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .resultado-toolbar .btn{min-height:40px}
+  .etiqueta-simulacion{margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#fff7ed;color:#7c2d12;font-weight:800}
   .estado{border-radius:16px;padding:14px 16px;border:1px solid;margin-bottom:10px}
   .estado .etiqueta{font-size:.72rem;font-weight:850;letter-spacing:.08em;text-transform:uppercase;margin-bottom:3px}
   .estado .titulo{font-size:1.35rem;font-weight:900;line-height:1.15;margin-bottom:4px}
@@ -176,58 +211,151 @@
   .tramos th,.tramos td{padding:6px;text-align:left;border-bottom:1px solid var(--borde)}
   .tramos-wrap{overflow-x:auto}
 
+
+  .perfil-rc1{margin:1rem 0}
+  .perfil-rc1 h3{margin:.15rem 0 .5rem;font-size:1rem}
+  .perfil-panel{margin:1rem 0 0}
+  .perfil-panel small{margin-left:.25rem;color:#526179}
+  .perfil-trazado{display:flex;align-items:stretch;gap:6px}
+  .perfil-trazado svg{display:block;flex:1;min-width:0;width:100%;height:56px;margin-top:.2rem;background:#eef3f9;border-radius:4px;cursor:crosshair}
+  .perfil-panel:first-child svg{height:24px}
+  .perfil-escala{width:44px;flex-shrink:0;display:flex;flex-direction:column;justify-content:space-between;font-size:.7rem;color:#526179;text-align:right;font-variant-numeric:tabular-nums;line-height:1;padding:5px 0}
+  .perfil-eje{position:relative;height:1.4em;margin:.25rem 0 0 50px;font-size:.7rem;font-variant-numeric:tabular-nums}
+  .perfil-eje span{position:absolute;transform:translateX(-50%)}
+  .perfil-eje span:first-child{transform:none}
+  .perfil-eje span:last-child{transform:translateX(-100%)}
+  .perfil-direccion{display:flex;justify-content:space-between;margin-left:50px;font-size:.7rem;color:#526179;gap:8px}
+  details.bloque .perfil-leyenda{display:flex;flex-wrap:wrap;gap:.3rem .8rem;padding:0;list-style:none}
+  details.bloque .perfil-leyenda li{font-size:.76rem}
+  .perfil-muestra{display:inline-block;width:.8em;height:.8em;border:1px solid #334155;vertical-align:baseline}
+  .perfil-v3{fill:#60c6a4;background:#60c6a4}
+  .perfil-v4{fill:#97c86b;background:#97c86b}
+  .perfil-v6{fill:#e6aa5e;background:#e6aa5e}
+  .perfil-v8{fill:#9b8fdb;background:#9b8fdb}
+  .perfil-clase{fill:#6985a4}
+  .perfil-conflicto{fill:url(#perfil-conflicto)}
+  .perfil-supuesto{fill:url(#perfil-supuesto)}
+  .perfil-sin-dato{fill:url(#perfil-sin-dato)}
+  .perfil-linea,.perfil-cero,.perfil-hora,.perfil-cursor,.perfil-rejilla{vector-effect:non-scaling-stroke}
+  .perfil-linea{fill:none;stroke:#21538a;stroke-width:2}
+  .perfil-linea-supuesto{stroke:#884708;stroke-dasharray:5 3}
+  .perfil-cero{stroke:#65758b}
+  .perfil-hora{stroke:#45556d;stroke-dasharray:3 3}
+  .perfil-rejilla{stroke:#ccd7e5;stroke-width:1}
+  .perfil-cursor{fill:#274c771c;stroke:#17365c;stroke-width:1.5;pointer-events:none}
+  .perfil-selector{display:grid;gap:.25rem;font-weight:700}
+  .perfil-selector input{width:100%;min-height:44px;margin:0;accent-color:#4276b1}
+  .perfil-nota{font-size:.76rem;color:#526179;line-height:1.5}
+  .perfil-lectura{background:#f1f5f9;border-left:3px solid #4276b1;border-radius:8px;line-height:1.5;padding:.8rem;overflow-wrap:anywhere}
+  .perfil-lectura dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:.6rem;margin:.7rem 0 0}
+  .perfil-lectura dt{font-size:.72rem;color:#526179}
+  .perfil-lectura dd{margin:0;font-size:.85rem}
+  .perfil-estadisticas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:.8rem}
+  .perfil-estadisticas div{border:1px solid var(--borde);border-radius:8px;padding:.55rem}
+  .perfil-estadisticas strong,.perfil-estadisticas span{display:block}
+  .perfil-estadisticas strong{font-size:1rem}
+  .perfil-estadisticas span{font-size:.72rem;line-height:1.3;color:#526179}
+  .leyenda-conflicto{background:repeating-linear-gradient(135deg,#f9dc93 0 4px,#714708 4px 6px)}
+  .leyenda-supuesto{background:radial-gradient(#874b18 1px,#fae9d1 1px);background-size:4px 4px}
+  .leyenda-sindato{background:repeating-linear-gradient(0deg,#e5e9ef 0 3px,#4a566a 3px 5px)}
+  .tramos .perfil-tramo-activo td{background:#4276b126}
+  .tramos{min-width:640px}
+  .tramos th{background:#f1f5f9}
+  .tramos-wrap{overscroll-behavior-x:contain}
+  :focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+  #panel,#resultado,.tec{min-width:0}
+  .contenedor-secciones{grid-template-columns:repeat(auto-fit,minmax(min(255px,100%),1fr))}
+  .editar{min-width:36px;min-height:32px}
+  #btn-geo,#btn-borrar{min-height:40px}
   @media (max-width:480px){
-    header .aviso{margin-left:0;width:100%}
-    #resultado{max-height:52vh}
-    #barra .btn.primario{flex:1 1 100%;order:9;padding:12px}
+    header{padding:10px 12px}
+    header .tag{order:1}
+    header .aviso{order:2}
+    #hint{line-height:1.4}
+    .estado .titulo{font-size:1.15rem}
+    .perfil-estadisticas{gap:4px}
+    .perfil-estadisticas div{padding:.4rem}
+    .perfil-escala{width:36px;font-size:.65rem}
+    .perfil-eje,.perfil-direccion{margin-left:42px;font-size:.62rem}
     .campo select{font-size:16px}
-    .chip{min-width:140px;flex-basis:140px}
+    .punto-control{flex-basis:calc((100% - 8px)/2)}
+    .chip{min-width:0}
+  }
+  @media (max-width:360px){
+    .perfil-estadisticas{grid-template-columns:1fr}
+    .perfil-estadisticas div{display:flex;align-items:baseline;gap:8px}
+  }
+  @media (max-width:360px) and (max-height:700px){
+    #map{height:clamp(220px,39dvh,275px)}
   }
 </style>
 </head>
 <body>
 <div id="app">
+<div id="contenido-app">
 
   <header>
     <h1>🔥 Alerta Fuego</h1>
     <span class="tag">VPIF por tramos · RC1 experimental</span>
-    <span class="aviso">No sustituye a emergencias: ante peligro llama al <strong>112</strong>.</span>
+    <span class="aviso">Estimación experimental, sin validación operativa. Sigue las instrucciones oficiales. Ante peligro, llama al <strong>112</strong>.</span>
   </header>
 
+  <section id="simulacion" class="simulacion" hidden aria-labelledby="simulacion-titulo">
+    <strong id="simulacion-titulo">Simulación · ningún incendio real</strong>
+    <p id="simulacion-estado" role="status">Reproduce un aviso de ejemplo en el mapa.</p>
+    <button class="btn" type="button" id="btn-simular">Simular alerta</button>
+    <button class="btn" type="button" id="btn-analizar-demo" hidden>Analizar escenario simulado</button>
+    <a id="salir-demo" href="./">Salir de la simulación</a>
+  </section>
+
   <div id="controles">
-    <div class="chip fuego activo" id="chip-fuego" role="button" tabindex="0">
-      <span class="titulo">🔥 Incendio <button class="editar" id="editar-fuego" type="button" title="Escribir coordenadas a mano">✎</button></span>
-      <span class="coords" id="coords-fuego">Sin fijar — toca el mapa</span>
+    <div class="punto-control">
+      <button class="chip fuego activo" id="chip-fuego" type="button">
+        <span class="titulo">🔥 Incendio</span>
+        <span class="coords" id="coords-fuego">Sin fijar — toca el mapa</span>
+      </button>
+      <button class="editar" id="editar-fuego" type="button" aria-label="Editar coordenadas del incendio" title="Escribir coordenadas a mano">✎</button>
     </div>
-    <div class="chip zona" id="chip-zona" role="button" tabindex="0">
-      <span class="titulo">🏠 Zona vulnerable <button class="editar" id="editar-zona" type="button" title="Escribir coordenadas a mano">✎</button></span>
-      <span class="coords" id="coords-zona">Sin fijar</span>
+    <div class="punto-control">
+      <button class="chip zona" id="chip-zona" type="button">
+        <span class="titulo">🏠 Zona vulnerable</span>
+        <span class="coords" id="coords-zona">Sin fijar</span>
+      </button>
+      <button class="editar" id="editar-zona" type="button" aria-label="Editar coordenadas de la zona vulnerable" title="Escribir coordenadas a mano">✎</button>
     </div>
     <button id="btn-geo" type="button" title="Fijar la zona vulnerable en tu posición actual">📍 Mi ubicación</button>
     <button id="btn-borrar" type="button">Borrar puntos</button>
     <div id="editor" hidden>
-      <span id="editor-titulo"></span>
+      <label id="editor-titulo" for="editor-input"></label>
       <input id="editor-input" type="text" inputmode="text" placeholder="40.1290, -5.4610 o enlace de Google Maps" autocomplete="off">
       <button class="btn mini" id="editor-aplicar" type="button">Aplicar</button>
       <button class="btn mini" id="editor-cancelar" type="button">Cancelar</button>
-      <span id="editor-msg"></span>
+      <span id="editor-msg" role="status"></span>
     </div>
     <div id="hint"></div>
   </div>
 
-  <div id="map"></div>
+  <main id="espacio-trabajo">
+    <section id="vista-mapa" aria-label="Mapa del recorrido">
+      <div id="map"></div>
+      <div class="barra-mapa">
+        <button class="btn" id="btn-encuadrar" type="button" disabled>Encuadrar recorrido</button>
+        <button class="btn" id="btn-ver-resultado" type="button" hidden>Ver resultados ↓</button>
+      </div>
+    </section>
 
-  <div id="panel">
+  <section id="panel" aria-label="Datos y análisis">
     <div id="barra">
-      <button id="resumen" type="button" title="Ver / ocultar el detalle del resultado">
-        <span class="dot"></span><span id="resumen-texto"></span>
+      <button id="resumen" type="button" aria-controls="resultado" aria-expanded="false" hidden>
+        <span class="dot"></span><span id="resumen-texto"></span><span id="resumen-accion">Ver detalle</span>
       </button>
       <span id="hint-calc" role="status" aria-live="polite" aria-atomic="true"><span id="indicador-calculo" class="indicador-calculo" aria-hidden="true" hidden></span><span id="hint-calc-texto"></span></span>
-      <button class="btn" id="btn-datos" type="button">Datos ▾</button>
-      <button class="btn primario" id="btn-calcular" type="button">Calcular alerta</button>
+      <button class="btn primario" id="btn-calcular" type="button" aria-describedby="hint-calc-texto">Estimar tiempo de llegada</button>
     </div>
 
-    <div id="inputs">
+    <details id="inputs">
+      <summary>Configuración del cálculo</summary>
+      <p class="mini-nota">Los modos automáticos consultan servicios externos usando las coordenadas del recorrido.</p>
       <div class="contenedor-secciones">
 
         <div class="seccion-datos">
@@ -300,11 +428,21 @@
         </div>
 
       </div>
+    </details>
+
+    <div id="resultado" role="region" aria-label="Resultado del análisis" tabindex="-1">
+      <div class="resultado-toolbar">
+        <button class="btn" id="btn-volver-mapa" type="button">Volver al mapa ↑</button>
+        <button class="btn" id="btn-plegar" type="button">Ocultar resultado</button>
+      </div>
+      <p class="etiqueta-simulacion" id="simulacion-resultado" hidden>Resultado de una simulación</p>
+      <div id="resultado-contenido"></div>
     </div>
+  </section>
+  </main>
 
-    <div id="resultado"></div>
-  </div>
-
+</div>
+<div id="acciones-movil" hidden></div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
@@ -316,8 +454,9 @@ window.CONFIG_RC1_API = "https://alerta-fuego-enlaces.marcosalvarez1w.workers.de
 </script>
 <script type="module">
 import * as Core from "./src/core.js?v=combustible-3";
-import { ejecutarRc1Automatico } from "./src/rc1-run.js?v=cruce-2";
-import { pintarResultadoRc1 } from "./src/rc1-view.js?v=cruce-2";
+import { jsonConTimeout as fetchJson } from "./src/rc1-providers.js?v=fua-2";
+import { ejecutarRc1Automatico } from "./src/rc1-run.js?v=fua-2";
+import { pintarResultadoRc1 } from "./src/rc1-view.js?v=revision-final";
 
 "use strict";
 // Modelo, geometría, conversiones y parser: fuente única comprobable en src/core.js.
@@ -327,31 +466,18 @@ import { pintarResultadoRc1 } from "./src/rc1-view.js?v=cruce-2";
 const PROTOCOLOS = {
   "30_min": {
     encabezado: "Acciones prioritarias",
-    titulo: "Prioriza las indicaciones oficiales y prepara una salida.",
+    titulo: "Sigue las indicaciones oficiales de evacuación o confinamiento. No esperes a la estimación.",
     acciones: [
       "Mantén la calma y sigue las indicaciones de emergencias: 112, INFOEX o Protección Civil.",
-      "Prepara documentación esencial: DNI, escrituras, seguros, tarjetas sanitarias, cartillas de animales, llaves y copias.",
-      "Prepara medicación diaria si la necesitas.",
-      "Prepara un kit básico: agua, linterna, botiquín, radio, teléfono, cargador, ropa de muda y ropa de algodón.",
-      "Protege vías respiratorias y ojos frente al humo.",
-      "Cierra llaves de gas y electricidad.",
-      "Cierra puertas y ventanas.",
-      "Retira cortinas y materiales combustibles visibles.",
-      "Guarda mobiliario de jardín, toldos o elementos similares.",
-      "Activa sistemas pasivos de defensa solo si no supone riesgo.",
-      "Asegura animales y prepara su evacuación si es posible.",
-      "Sal inmediatamente cuando lo indiquen las autoridades.",
-      "Usa rutas seguras y evita caminos estrechos rodeados de vegetación.",
+      "Si las autoridades ordenan evacuar, sigue la ruta que indiquen y sal sin demoras.",
+      "Lleva la medicación, la documentación y el teléfono si ya están a mano.",
       "No regreses hasta autorización oficial."
     ]
   },
   "1_hora": {
     encabezado: "Preparación inmediata",
-    titulo: "Organiza una posible salida y sigue los avisos oficiales.",
+    titulo: "Mantente al tanto de los avisos oficiales y prepara lo esencial si puedes hacerlo con seguridad.",
     acciones: [
-      "Retira objetos inflamables: mobiliario de jardín, sillas, toldos, cortinas, leña, pinturas, barnices o combustibles.",
-      "Revisa almacenes, maquinaria, infraestructuras ganaderas y vivienda.",
-      "Cierra depósitos de gas o combustibles.",
       "Comprueba por canales oficiales si se prevé evacuación o confinamiento.",
       "Deja libres los accesos para vehículos de emergencia.",
       "Avisa a familiares o vecinos vulnerables para que estén preparados.",
@@ -362,26 +488,22 @@ const PROTOCOLOS = {
     encabezado: "Preparación anticipada",
     titulo: "Revisa el plan de salida y los recursos necesarios.",
     acciones: [
-      "Identifica la ruta de evacuación recomendada y un punto de encuentro seguro.",
+      "Revisa las rutas y los puntos de encuentro indicados por las autoridades.",
       "Revisa que todas las personas del hogar saben qué hacer y a dónde dirigirse.",
-      "Cierra depósitos de gas o combustibles.",
       "Mantente informado por fuentes oficiales.",
       "Prepara animales domésticos para un posible traslado.",
       "Asegura que el vehículo tiene combustible suficiente.",
       "Guarda documentos u objetos importantes en un lugar fácil de llevar.",
-      "Retira muebles de exterior, cortinas o elementos que puedan favorecer la entrada de brasas, siempre que no suponga riesgo.",
       "Comprueba que personas dependientes o con movilidad reducida tienen apoyo garantizado.",
       "Evita rumores y sigue solo fuentes oficiales."
     ]
   },
   "vigilancia_preventiva": {
     encabezado: "Seguimiento y preparación",
-    titulo: "Sigue la evolución y mantén preparada una salida.",
+    titulo: "Sigue los avisos oficiales y ten a mano tu plan familiar. La estimación no marca cuánto puedes esperar.",
     acciones: [
-      "Mantén vigilancia activa de la evolución del incendio.",
-      "Revisa cambios de viento, pendiente y dirección del frente.",
-      "Ten preparado un plan de evacuación de la finca.",
-      "Prepara documentación, medicación, animales y vías de salida.",
+      "Revisa con tu hogar cómo contactar y ayudar a quienes lo necesiten.",
+      "Ten a mano documentación y medicación y ten previsto el cuidado de los animales.",
       "Consulta solo fuentes oficiales.",
       "No uses esta estimación para apurar los tiempos."
     ]
@@ -391,7 +513,7 @@ const PROTOCOLOS = {
     titulo: "Sigue las indicaciones oficiales y mantén preparada una salida.",
     acciones: [
       "Consulta la evolución y las indicaciones de los servicios oficiales.",
-      "Prepara personas, animales, documentación y vías de salida sin esperar a que se cumpla la ETA.",
+      "Ten a mano lo esencial y sigue cualquier aviso de evacuación o confinamiento sin esperar a que se cumpla la estimación.",
       "Ante peligro inmediato, llama al 112."
     ]
   },
@@ -436,12 +558,18 @@ const TEXTO_CUADRANTE = {
 // === ESTADO ===
 
 const CENTRO_TRABAJO = [40.1290, -5.4610];
+const demo = new URLSearchParams(location.search).get("demo") === "1";
+const etiquetaCalculo = "Estimar tiempo de llegada";
+const resumen = document.getElementById("resumen");
+const resultadoPanel = document.getElementById("resultado");
+const resultadoContenido = document.getElementById("resultado-contenido");
 
 const estado = {
   fuego: null,
   zona: null,
   objetivo: "fuego",
   resultado: null,
+  errorCalculo: false,
   vientoAuto: { activo: true },
   penAuto: { activo: true },
   combAuto: true,
@@ -479,8 +607,10 @@ function renderCombustible() {
 // === MAPA ===
 
 const map = L.map("map").setView(CENTRO_TRABAJO, 13);
+const mapResize = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+mapResize.observe(document.getElementById('map'));
 
-const capaOSM = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+const capaOSM = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
 });
@@ -493,10 +623,10 @@ L.control.layers({ "Mapa": capaOSM, "Satélite": capaSat }, null, { position: "t
 L.control.scale({ imperial: false }).addTo(map);
 
 function icono(tipo) {
-  const emoji = tipo === "fuego" ? "🔥" : "🏠";
+  const emoji = tipo === "fuego" ? (demo ? "SIM" : "🔥") : "🏠";
   return L.divIcon({
     className: "",
-    html: '<div class="marcador ' + tipo + '">' + emoji + "</div>",
+    html: '<div class="marcador ' + tipo + (demo && tipo === "fuego" ? ' marcador-demo' : '') + '">' + emoji + "</div>",
     iconSize: [34, 34],
     iconAnchor: [17, 17]
   });
@@ -506,37 +636,44 @@ const marcadores = { fuego: null, zona: null };
 let linea = null;
 let capasCalculo = [];
 
-function alCambiarPunto(tipo) {
+function actualizarPunto(tipo, latlng) {
+  const punto = { lat: +latlng.lat.toFixed(6), lon: +latlng.lng.toFixed(6) };
+  if (estado[tipo]?.lat === punto.lat && estado[tipo]?.lon === punto.lon) return false;
+  estado[tipo] = punto;
   invalidarResultado();
-  refrescar();
+  return true;
 }
 
 function fijarPunto(tipo, latlng) {
-  estado[tipo] = { lat: +latlng.lat.toFixed(6), lon: +latlng.lng.toFixed(6) };
+  actualizarPunto(tipo, latlng);
 
   if (!marcadores[tipo]) {
-    marcadores[tipo] = L.marker(latlng, { icon: icono(tipo), draggable: true }).addTo(map);
-    marcadores[tipo].on("dragstart", () => {
-      invalidarResultado();
-      refrescar();
+    const nombre = tipo === "fuego" ? (demo ? "Foco simulado" : "Foco del incendio") : "Zona vulnerable";
+    marcadores[tipo] = L.marker(latlng, { icon: icono(tipo), draggable: true, title: nombre }).addTo(map);
+    if (demo && tipo === "fuego") marcadores[tipo].bindTooltip(nombre);
+    marcadores[tipo].on("drag dragend", (e) => {
+      if (actualizarPunto(tipo, e.target.getLatLng())) refrescar();
     });
-    marcadores[tipo].on("drag", (e) => {
-      const p = e.target.getLatLng();
-      estado[tipo] = { lat: +p.lat.toFixed(6), lon: +p.lng.toFixed(6) };
-      invalidarResultado();
-      refrescar();
-    });
-    marcadores[tipo].on("dragend", () => alCambiarPunto(tipo));
   } else {
     marcadores[tipo].setLatLng(latlng);
   }
 
   if (tipo === "fuego" && !estado.zona) estado.objetivo = "zona";
 
-  alCambiarPunto(tipo);
+  refrescar();
 }
 
-map.on("click", (e) => fijarPunto(estado.objetivo, e.latlng));
+map.on("click", (e) => {
+  if (estado.objetivo) fijarPunto(estado.objetivo, e.latlng);
+});
+
+function encuadrarRecorrido() {
+  if (!estado.fuego || !estado.zona) return;
+  map.invalidateSize({ pan: false });
+  map.fitBounds([[estado.fuego.lat, estado.fuego.lon], [estado.zona.lat, estado.zona.lon]], {
+    padding: [40, 40], maxZoom: 16, animate: false
+  });
+}
 
 // === CÁLCULO Y CAPAS DE RESULTADO ===
 
@@ -551,11 +688,33 @@ function invalidarResultado() {
   estado.rc1Cargando = false;
   estado.calculoLento = false;
   estado.resultado = null;
+  estado.errorCalculo = false;
   limpiarCapasCalculo();
-  document.getElementById("resultado").classList.remove("abierto");
-  document.getElementById("resumen").style.display = "none";
+  abrirResultado(false);
+  resultadoContenido.replaceChildren();
+  resumen.hidden = true;
+  document.getElementById("btn-ver-resultado").hidden = true;
   document.getElementById("comb-auto").textContent =
     "Se identificará automáticamente a lo largo del corredor al calcular. Fuente: SIGPAC; MFE25 local cuando esté disponible. Las dudas quedarán señaladas en cada tramo.";
+}
+
+function abrirResultado(abierto, navegar = false) {
+  resultadoPanel.classList.toggle("abierto", abierto);
+  resumen.setAttribute("aria-expanded", String(abierto));
+  const seccion = estado.errorCalculo ? "incidencia" : "resultado";
+  document.getElementById("resumen-accion").textContent = (abierto ? "Ocultar " : "Ver ") + seccion;
+  document.getElementById("btn-plegar").textContent = "Ocultar " + seccion;
+  if (abierto && navegar) {
+    resultadoPanel.focus({ preventScroll: true });
+    resultadoPanel.scrollIntoView({ block: "start" });
+  }
+}
+
+function mostrarResultado() {
+  resumen.hidden = false;
+  document.getElementById("btn-ver-resultado").hidden = false;
+  document.getElementById("btn-ver-resultado").textContent = estado.errorCalculo ? "Ver incidencia ↓" : "Ver resultados ↓";
+  abrirResultado(true, pantallaEstrecha.matches || document.activeElement === botonCalcular);
 }
 
 function dibujarCuadrantes(r) {
@@ -565,10 +724,10 @@ function dibujarCuadrantes(r) {
   const radio = Math.min(12000, Math.max(900, r.distanciaM * 1.15));
 
   const sectores = [
-    ["Cuadrante de riesgo", dir, "#dc2626", 0.28],
-    ["Cuadrante de alerta", dir + 90, "#f59e0b", 0.24],
-    ["Cuadrante de alerta", dir - 90, "#f59e0b", 0.24],
-    ["Cuadrante sin riesgo directo", dir + 180, "#10b981", 0.20]
+    ["Sector principal del viento inicial", dir, "#dc2626", 0.28],
+    ["Sector lateral del viento inicial", dir + 90, "#f59e0b", 0.24],
+    ["Sector lateral del viento inicial", dir - 90, "#f59e0b", 0.24],
+    ["Fuera del sector principal inicial", dir + 180, "#64748b", 0.14]
   ];
   for (const s of sectores) {
     const pol = L.polygon(Core.crearSectorLatLng(f.lat, f.lon, s[1], 90, radio), {
@@ -585,7 +744,13 @@ function dibujarCuadrantes(r) {
 
 let rc1Control = null;
 
+function tieneEstimacion() {
+  const minutos = estado.resultado?.scenarios[0]?.eta_min;
+  return Number.isFinite(minutos) && minutos >= 0;
+}
+
 async function calcular() {
+  if (tieneEstimacion()) return;
   const bloqueos = motivosBloqueo();
   if (bloqueos.length) { refrescar(); return; }
   invalidarResultado();
@@ -599,7 +764,7 @@ async function calcular() {
     if (rc1Control !== controller) return;
     estado.calculoLento = true;
     if (estado.combAuto) document.getElementById("comb-auto").textContent =
-      "SIGPAC está tardando en responder. Puedes esperar o cambiar a combustible manual.";
+      "Las fuentes están tardando en responder. Puedes esperar o revisar los modos en Configuración del cálculo.";
     refrescar();
   }, 4000);
   refrescar();
@@ -621,26 +786,31 @@ async function calcular() {
       pendienteManual, vientoManual, combustibleManual
     });
     if (rc1Control !== controller || controller.signal.aborted) return;
-    estado.resultado = r;
     const desde = r.scenarios[0].rows.find(row => row.wind_points?.length)?.wind_points[0]?.direccionDesdeGrados;
     if (Number.isFinite(desde)) dibujarCuadrantes({
       direccionVientoGrados: Core.direccionHaciaDesdeMeteo(desde), distanciaM: r.distance_m
     });
     pintarResultadoRc1(r, { Core, TEXTO_CUADRANTE,
-      PROTOCOLOS, formatearMetros });
-    document.getElementById("inputs").classList.remove("abierto");
-    document.getElementById("btn-datos").textContent = "Datos ▾";
-    document.getElementById("resultado").classList.add("abierto");
+      PROTOCOLOS, formatearMetros, contenedor: resultadoContenido });
+    estado.resultado = r;
+    estado.objetivo = null;
+    document.getElementById("inputs").open = false;
+    encuadrarRecorrido();
+    mostrarResultado();
     if (estado.combAuto) document.getElementById("comb-auto").textContent =
-      "Combustible identificado. Abre «Cómo se calculó» para ver fuentes y reglas.";
+      "Consulta de combustible completada. Abre «Fuentes, supuestos y datos por tramo» para ver el detalle.";
   } catch (error) {
-    if (controller.signal.aborted) return;
-    document.getElementById("resultado").innerHTML =
+    if (rc1Control !== controller || controller.signal.aborted) return;
+    estado.errorCalculo = true;
+    limpiarCapasCalculo();
+    resultadoContenido.innerHTML =
       '<div class="estado alerta"><div class="etiqueta">Cálculo no disponible</div>' +
-      '<div class="titulo">No se pudo calcular una ETA fiable</div><div class="desc">' +
+      '<div class="titulo">No se pudo completar el cálculo</div><div class="desc">' +
       Core.escaparHtml(error.message || String(error)) +
       '</div></div><div class="recordatorio">Ante peligro inmediato, llama al <strong>112</strong>.</div>';
-    document.getElementById("resultado").classList.add("abierto");
+    resumen.className = "alerta";
+    document.getElementById("resumen-texto").textContent = "Cálculo no disponible";
+    mostrarResultado();
     if (estado.combAuto) document.getElementById("comb-auto").textContent =
       "La identificación del terreno no está disponible. Reintenta o cambia a combustible manual.";
   } finally {
@@ -657,7 +827,8 @@ async function calcular() {
 // === PINTADO DEL RESULTADO ===
 
 function formatearMetros(m) {
-  return m >= 1000 ? (m / 1000).toFixed(2) + " km" : Math.round(m) + " m";
+  return m >= 1000 ? (m / 1000).toLocaleString("es-ES", { maximumFractionDigits: 2 }) + " km" :
+    m.toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " m";
 }
 
 // === EDITOR DE COORDENADAS ===
@@ -696,7 +867,7 @@ async function aplicarEditor() {
     } catch (e) {
       // se mantiene r con motivo enlace_corto y cae al mensaje estándar
     }
-    if (estado.editor !== tipo) return; // el usuario cerró o cambió mientras tanto
+    if (estado.editor !== tipo || document.getElementById("editor-input").value !== texto) return;
   }
 
   if (!r.ok) {
@@ -712,7 +883,7 @@ async function aplicarEditor() {
   }
   fijarPunto(tipo, { lat: r.lat, lng: r.lon });
   map.setView([r.lat, r.lon], Math.max(map.getZoom(), 13));
-  mostrarToast((tipo === "fuego" ? "Incendio" : "Zona vulnerable") + " fijado en " + r.lat + ", " + r.lon);
+  mostrarToast((tipo === "fuego" ? "Incendio fijado" : "Zona vulnerable fijada") + " en " + r.lat + ", " + r.lon);
   cerrarEditor();
 }
 
@@ -797,10 +968,15 @@ function refrescar() {
 
   document.getElementById("chip-fuego").classList.toggle("activo", estado.objetivo === "fuego");
   document.getElementById("chip-zona").classList.toggle("activo", estado.objetivo === "zona");
+  for (const tipo of ['fuego', 'zona']) {
+    document.getElementById('chip-' + tipo).setAttribute('aria-pressed', String(estado.objetivo === tipo));
+  }
 
   const nombre = estado.objetivo === "fuego" ? "el <b>incendio</b>" : "la <b>zona vulnerable</b>";
-  document.getElementById("hint").innerHTML =
-    "El próximo toque en el mapa fija " + nombre + ". Arrastra los marcadores para ajustar; ✎ para escribir coordenadas o pegar un enlace.";
+  document.getElementById("hint").innerHTML = estado.objetivo ?
+    "Toca el mapa para fijar " + nombre + ". Usa ✎ para introducir coordenadas." :
+    "Puedes explorar el mapa. Selecciona un punto arriba para editarlo.";
+  document.getElementById("btn-encuadrar").disabled = !(f && z);
 
   if (linea) { map.removeLayer(linea); linea = null; }
   if (f && z) {
@@ -808,9 +984,12 @@ function refrescar() {
   }
 
   const motivos = motivosBloqueo();
-  const botonCalcular = document.getElementById("btn-calcular");
   botonCalcular.disabled = motivos.length > 0;
-  botonCalcular.textContent = estado.rc1Cargando ? "Calculando…" : "Calcular alerta";
+  botonCalcular.hidden = tieneEstimacion();
+  accionesMovil.hidden = !pantallaEstrecha.matches || botonCalcular.hidden;
+  const analizarDemo = document.getElementById("btn-analizar-demo");
+  analizarDemo.disabled = motivos.length > 0 || botonCalcular.hidden;
+  botonCalcular.textContent = estado.rc1Cargando ? "Calculando…" : estado.errorCalculo ? "Reintentar" : etiquetaCalculo;
   const hintCalc = document.getElementById("hint-calc");
   const textoCalculo = document.getElementById("hint-calc-texto");
   hintCalc.classList.toggle("calculando", estado.rc1Cargando);
@@ -821,14 +1000,18 @@ function refrescar() {
       "Calculando por tramos y consultando los datos…";
   } else if (motivos.length > 0) {
     textoCalculo.textContent = "Para calcular: " + motivos.join(" · ") + ".";
+  } else if (estado.errorCalculo) {
+    textoCalculo.textContent = "Cálculo interrumpido. Consulta el detalle o reintenta.";
   } else if (estado.resultado === null) {
-    textoCalculo.textContent = "Todo listo. Pulsa Calcular alerta; se usarán los modos automáticos o manuales que figuran en Datos.";
+    textoCalculo.textContent = "Recorrido listo para analizar.";
   } else {
     textoCalculo.textContent = "";
   }
 }
 
 // === CONEXIÓN DE EVENTOS ===
+
+
 
 document.getElementById("chip-fuego").addEventListener("click", function () {
   estado.objetivo = "fuego"; refrescar();
@@ -871,13 +1054,30 @@ document.getElementById("btn-borrar").addEventListener("click", function () {
   refrescar();
 });
 
-document.getElementById("btn-datos").addEventListener("click", function () {
-  const abierto = document.getElementById("inputs").classList.toggle("abierto");
-  document.getElementById("btn-datos").textContent = abierto ? "Datos ▴" : "Datos ▾";
+const botonCalcular = document.getElementById("btn-calcular");
+const accionesMovil = document.getElementById("acciones-movil");
+const barraDatos = document.getElementById("barra");
+const pantallaEstrecha = matchMedia("(max-width:760px)");
+function colocarBotonCalcular() {
+  const destino = pantallaEstrecha.matches ? accionesMovil : barraDatos;
+  const teniaFoco = document.activeElement === botonCalcular;
+  accionesMovil.hidden = !pantallaEstrecha.matches || botonCalcular.hidden;
+  destino.append(botonCalcular);
+  if (teniaFoco) botonCalcular.focus({ preventScroll: true });
+}
+colocarBotonCalcular();
+pantallaEstrecha.addEventListener("change", colocarBotonCalcular);
+botonCalcular.addEventListener("click", calcular);
+resumen.addEventListener("click", () => abrirResultado(!resultadoPanel.classList.contains("abierto")));
+document.getElementById("btn-encuadrar").addEventListener("click", encuadrarRecorrido);
+document.getElementById("btn-ver-resultado").addEventListener("click", () => abrirResultado(true, true));
+document.getElementById("btn-plegar").addEventListener("click", () => {
+  abrirResultado(false);
+  resumen.focus();
 });
-document.getElementById("btn-calcular").addEventListener("click", calcular);
-document.getElementById("resumen").addEventListener("click", function () {
-  document.getElementById("resultado").classList.toggle("abierto");
+document.getElementById("btn-volver-mapa").addEventListener("click", () => {
+  document.getElementById("map").scrollIntoView({ block: "start" });
+  document.getElementById("btn-encuadrar").focus({ preventScroll: true });
 });
 
 document.getElementById("chk-viento-auto").addEventListener("change", function (e) {
@@ -933,6 +1133,49 @@ document.getElementById("in-pen").addEventListener("input", function (e) {
   mostrarPendienteManual();
   invalidarResultado(); refrescar();
 });
+
+if (demo) {
+  document.getElementById("simulacion").hidden = false;
+  document.getElementById("simulacion-resultado").hidden = false;
+  document.getElementById("coords-fuego").previousElementSibling.textContent = "Foco simulado";
+  const simular = document.getElementById("btn-simular");
+  const analizar = document.getElementById("btn-analizar-demo");
+  const avisoSimulado = document.getElementById("simulacion-estado");
+  analizar.addEventListener("click", calcular);
+  simular.addEventListener("click", () => {
+    simular.disabled = true;
+    avisoSimulado.textContent = "Esperando el aviso simulado…";
+    setTimeout(() => {
+      cerrarEditor();
+      estado.vientoAuto.activo = false;
+      estado.penAuto.activo = false;
+      estado.combAuto = false;
+      for (const id of ["chk-viento-auto", "chk-pen-auto", "chk-comb-auto"]) {
+        document.getElementById(id).checked = false;
+      }
+      document.getElementById("in-dir").value = "NE";
+      document.getElementById("in-vel").value = "18";
+      document.getElementById("in-pen").value = "12";
+      document.getElementById("in-comb").value = "matorral_mediterraneo";
+      estado.velElegida = false;
+      estado.penElegida = false;
+      marcarVelElegida();
+      marcarPenElegida();
+      renderVientoAuto();
+      renderPendienteAuto();
+      renderCombustible();
+      fijarPunto("fuego", { lat: 40.113090, lng: -5.495142 });
+      fijarPunto("zona", { lat: 40.126613, lng: -5.471162 });
+      estado.objetivo = null;
+      refrescar();
+      encuadrarRecorrido();
+      avisoSimulado.textContent = "Alerta simulada recibida. El foco está marcado en el mapa.";
+      simular.hidden = true;
+      analizar.hidden = false;
+      analizar.focus({ preventScroll: true });
+    }, 2500);
+  });
+}
 
 renderVientoAuto();
 renderPendienteAuto();

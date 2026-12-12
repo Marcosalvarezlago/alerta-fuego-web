@@ -1,6 +1,7 @@
-import { agregarVientoHorario, horaBaseUtc } from './rc1-engine.js?v=cruce-2';
+import { agregarVientoHorario, horaBaseUtc } from './rc1-engine.js?v=fua-2';
 
-async function jsonConTimeout(url, options = {}, fetcher = fetch, ms = 12000) {
+export async function jsonConTimeout(url, options = {}, fetcher = fetch, ms = 12000) {
+  options.signal?.throwIfAborted();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   const external = options.signal;
@@ -89,7 +90,7 @@ export async function obtenerPerfil(puntos, { workerUrl, signal, fetcher = fetch
 }
 
 export function puntosViento(inicio, fin, distanceM) {
-  const n = Math.min(6, Math.floor(distanceM / 5000));
+  const n = Math.min(5, Math.floor(distanceM / 5000));
   return Array.from({ length: n + 2 }, (_, i) => ({
     lat: inicio.lat + (fin.lat - inicio.lat) * i / (n + 1),
     lon: inicio.lon + (fin.lon - inicio.lon) * i / (n + 1)

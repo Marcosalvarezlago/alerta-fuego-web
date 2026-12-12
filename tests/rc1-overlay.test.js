@@ -21,3 +21,13 @@ test('línea en frontera conserva todos los recintos, sin elegir el primero', ()
   const overlay = unidadesCorredor(start, end, [box(-0.001, 0, 'PS', 1), box(0, 0.001, 'MT', 2)], [], 30);
   assert.ok(overlay.intervals.every(i => i.sigpac.length === 2));
 });
+
+test('una arista muy corta no convierte un punto lejano en punto de borde', async () => {
+  const { puntoEnGeometria: contains } = await import('../src/rc1-overlay.js');
+  const geometry = { type: 'Polygon', coordinates: [
+    [[0,0],[1e-8,0],[1e-8,0.001],[0,0.001],[0,0]]
+  ] };
+  assert.equal(contains([0.0001,0.0001], geometry), false);
+  assert.equal(contains([5e-9,0.0001], geometry), true);
+  assert.equal(contains([0,0.0001], geometry), true);
+});

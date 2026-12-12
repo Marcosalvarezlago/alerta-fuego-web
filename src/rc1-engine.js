@@ -2,7 +2,7 @@ import { obtenerFactorViento, clasificarCuadrante, calcularRumboGrados,
   direccionHaciaDesdeMeteo } from './core.js';
 import { V0_RC1 } from './rc1-fuel.js?v=cruce-2';
 
-export const RC1_VERSION = 'vpif-rc1-cruce-2';
+export const RC1_VERSION = 'vpif-rc1-fua-1';
 const V0_PRUDENTE = Math.max(...Object.values(V0_RC1));
 const FV_PRUDENTE = 3;
 const FP_PRUDENTE = 2;
@@ -101,7 +101,8 @@ export function calcularRc1({ segments, fuels, elevations, winds, inicio, fin,
       end_at_utc: new Date(cursor).toISOString(),
       wind_periods: tramo.periodos, wind_points: tramo.periodos[0]?.wind_points ?? [],
       fv, vpif, t_i_min: tramo.minutos, gap_flag: gap, nodata_flags,
-      assumption_flags: { ...nodata_flags, crossing: gap }, source_versions, created_at };
+      assumption_flags: { ...nodata_flags,
+        fuel: fuelNoData || fuel?.fallback === 'untyped_v0_8', crossing: gap }, source_versions, created_at };
   });
   const primeraHora = Math.floor(inicioMs / HORA_MS) * HORA_MS;
   const windInicial = manual ?? windMap.get(primeraHora);
